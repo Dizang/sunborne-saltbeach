@@ -107,6 +107,34 @@ const loc = {
 };
 gl.uniform3f(loc.uSun, -0.42, 0.82, 0.38);
 gl.uniform3f(loc.uFogCol, 0.78, 0.87, 0.87);
+// --- sky gradient (drawn full-screen behind everything)
+const SKY_VS = `#version 300 es
+in vec2 aClip; out vec2 vUv;
+void main(){ vUv = aClip*0.5+0.5; gl_Position = vec4(aClip,0.0,1.0); }`;
+const SKY_FS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 frag;
+void main(){
+  vec3 low  = vec3(0.90,0.87,0.78);
+  vec3 mid  = vec3(0.62,0.79,0.84);
+  vec3 high = vec3(0.32,0.55,0.66);
+  float t = vUv.y;
+  vec3 col = t < 0.5 ? mix(low, mid, t*2.0) : mix(mid, high, (t-0.5)*2.0);
+  frag = vec4(col, 1.0);
+}`;
+const skyProg = gl.createProgram();
+gl.attachShader(skyProg, compile(gl.VERTEX_SHADER, SKY_VS));
+gl.attachShader(skyProg, compile(gl.FRAGMENT_SHADER, SKY_FS));
+gl.linkProgram(skyProg);
+const skyBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const skyVao = gl.createVertexArray();
+gl.bindVertexArray(skyVao);
+gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+gl.bindVertexArray(null);
+
 gl.enable(gl.DEPTH_TEST);
 gl.enable(gl.CULL_FACE);
 
@@ -266,7 +294,7 @@ const MESH = {
 // ---------------------------------------------------------------- entities
 const state = {
   player: { x: -22, z: 8, y: 0, yaw: Math.PI*0.5, speed: 0 },
-  cam: { yaw: Math.PI*0.5, pitch: 0.26, dist: 4.6 },
+  cam: { yaw: Math.PI*0.5, pitch: 0.34, dist: 6.6 },
   coin: 0, water: 100, secrets: 0, found: [], gateOpen: false,
   time: 0, started: false, walked: 0
 };
@@ -396,6 +424,16 @@ function openLog() {
       li.append(b, s); el.logList.appendChild(li);
     }
   }
+  if (state.found.length) {
+    const reset = document.createElement('button');
+    reset.textContent = 'Start over';
+    reset.style.marginTop = '6px';
+    reset.addEventListener('click', () => {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      location.reload();
+    });
+    el.log.appendChild(reset);
+  }
   el.log.hidden = false;
 }
 function closeLog() { el.log.hidden = true; }
@@ -408,6 +446,37 @@ function showBanner(title, body, ms = 4200) {
   el.banner.hidden = false;
   clearTimeout(showBanner._t);
   showBanner._t = setTimeout(() => { el.banner.hidden = true; }, ms);
+}
+
+// ---------------------------------------------------------------- save
+const SAVE_KEY = 'sunborne.saltbeach.v1';
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      coin: state.coin, secrets: state.secrets, gate: state.gateOpen,
+      found: state.found, taken: pickups.filter(p => p.taken).map(p => p.id),
+      x: state.player.x, z: state.player.z
+    }));
+  } catch (e) { /* private mode: play without saving */ }
+}
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    state.coin = s.coin || 0;
+    state.secrets = s.secrets || 0;
+    state.gateOpen = !!s.gate;
+    state.found = s.found || [];
+    for (const id of (s.taken || [])) {
+      const pk = pickups.find(p => p.id === id);
+      if (pk) pk.taken = true;
+    }
+    if (typeof s.x === 'number') { state.player.x = s.x; state.player.z = s.z; }
+    el.coin.textContent = state.coin;
+    el.secrets.textContent = state.secrets + '/2';
+    return true;
+  } catch (e) { return false; }
 }
 
 // ---------------------------------------------------------------- loop
@@ -432,6 +501,7 @@ function collect(item) {
     showBanner('Found', `${item.label} · +${item.coin} coin`, 2200);
   }
   el.secrets.textContent = `${state.secrets}/2`;
+  saveGame();
 }
 
 function tick(now) {
@@ -533,6 +603,11 @@ function draw() {
   resize();
   gl.clearColor(0.78, 0.87, 0.87, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(skyProg);
+  gl.bindVertexArray(skyVao);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.enable(gl.DEPTH_TEST);
   gl.useProgram(prog);
 
   const p = playerPos;
@@ -650,6 +725,7 @@ function drawPlayer() {
   drawMesh(MESH.cyl, M4.mul(root, M4.mul(M4.trans(0.47, 2.02, 0.06), M4.scale(0.24, 0.05, 0.24))), [0.72,0.58,0.28]);
 }
 
+loadGame();
 resize();
 requestAnimationFrame(tick);
 
