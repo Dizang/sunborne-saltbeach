@@ -221,11 +221,13 @@ function buildTerrain(N = 128) {
       const l = Math.hypot(nx, ny, nz);
       n.push(nx/l, ny/l, nz/l);
       // colour: wet sand at the waterline, dry sand above, pale dunes high
-      const wet = Math.max(0, Math.min(1, 1 - (y - SEA_LEVEL) / 1.6));
+      const wet = Math.max(0, Math.min(1, 1 - (y - SEA_LEVEL) / 1.4));
       const high = Math.max(0, Math.min(1, (y - 6) / 18));
-      const r0 = 0.86 - 0.16*wet + 0.02*high;
-      const g0 = 0.71 - 0.14*wet + 0.03*high;
-      const b0 = 0.47 - 0.10*wet + 0.06*high;
+      const grain = Math.sin(x*0.9 + Math.sin(z*0.7)) * 0.5 + Math.sin(z*1.9 + x*0.3) * 0.5;
+      const patch = Math.sin(x*0.13 + 1.7) * Math.sin(z*0.11) * 0.5 + 0.5;
+      const r0 = 0.84 + 0.03*grain - 0.14*wet + 0.02*high - 0.03*patch;
+      const g0 = 0.69 + 0.03*grain - 0.13*wet + 0.03*high - 0.02*patch;
+      const b0 = 0.46 + 0.02*grain - 0.09*wet + 0.06*high + 0.01*patch;
       c.push(r0, g0, b0);
     }
   }
@@ -264,7 +266,7 @@ const MESH = {
 // ---------------------------------------------------------------- entities
 const state = {
   player: { x: -22, z: 8, y: 0, yaw: Math.PI*0.5, speed: 0 },
-  cam: { yaw: Math.PI*0.5, pitch: 0.22, dist: 6.0 },
+  cam: { yaw: Math.PI*0.5, pitch: 0.26, dist: 4.6 },
   coin: 0, water: 100, secrets: 0, found: [], gateOpen: false,
   time: 0, started: false, walked: 0
 };
@@ -300,6 +302,13 @@ const palms = [
 ];
 
 const gate = { x: 104, z: -4 };
+
+const driftwood = [
+  { x: -24, z: 26, len: 3.4, ry: 0.4 }, { x: 34, z: -58, len: 4.2, ry: 2.1 },
+  { x: 12, z: 64, len: 2.8, ry: 1.2 }
+];
+const pools = [{ x: -30, z: 44, r: 3.2 }, { x: 52, z: -16, r: 2.4 }];
+const headland = [{ x: 92, z: -86, s: 13 }, { x: 104, z: -72, s: 9 }, { x: 80, z: -96, s: 7 }];
 
 // ---------------------------------------------------------------- input
 const keys = new Set();
@@ -550,6 +559,18 @@ function draw() {
     const m = M4.mul(M4.trans(r.x, r.y, r.z), M4.mul(M4.rotY(r.ry), M4.scale(r.s*2.0, r.s*1.4, r.s*1.8)));
     drawMesh(MESH.rock, m, [1,1,1]);
   }
+  for (const d of driftwood) {
+    const gy = groundHeight(d.x, d.z);
+    drawMesh(MESH.cyl, M4.mul(M4.trans(d.x, gy + 0.22, d.z), M4.mul(M4.rotY(d.ry), M4.mul(M4.rotZ(1.57), M4.scale(0.34, d.len, 0.34)))), [0.62,0.55,0.46]);
+  }
+  for (const pl of pools) {
+    const gy = groundHeight(pl.x, pl.z);
+    drawMesh(MESH.cyl, M4.mul(M4.trans(pl.x, gy + 0.04, pl.z), M4.scale(pl.r * 2, 0.04, pl.r * 2)), [0.55,0.86,0.9]);
+  }
+  for (const h of headland) {
+    const gy = groundHeight(h.x, h.z);
+    drawMesh(MESH.rock, M4.mul(M4.trans(h.x, gy + h.s * 0.4, h.z), M4.mul(M4.rotY(h.x), M4.scale(h.s, h.s * 0.85, h.s * 0.9))), [0.72,0.68,0.62]);
+  }
   for (const t of palms) {
     const gy = groundHeight(t.x, t.z);
     drawMesh(MESH.trunk, M4.mul(M4.trans(t.x, gy + t.h/2, t.z), M4.scale(0.45, t.h, 0.45)), [1,1,1]);
@@ -573,9 +594,9 @@ function draw() {
         drawMesh(MESH.glyph, M4.mul(M4.trans(pk.x, gy+0.45, pk.z), M4.mul(M4.rotY(0.4), M4.scale(0.8,1.1,0.35))), [1,1,1]);
       }
       // halo
-      drawMesh(MESH.sphere, M4.mul(M4.trans(pk.x, gy+0.75, pk.z), M4.scale(0.5,0.5,0.5)), [2.4,2.0,1.2]);
+      drawMesh(MESH.sphere, M4.mul(M4.trans(pk.x, gy+0.8, pk.z), M4.scale(0.62,0.62,0.62)), [3.2,2.7,1.6]);
     } else {
-      drawMesh(MESH.shell, M4.mul(M4.trans(pk.x, gy+0.16+bob, pk.z), M4.scale(0.26,0.2,0.26)), [1,1,1]);
+      drawMesh(MESH.shell, M4.mul(M4.trans(pk.x, gy+0.2+bob, pk.z), M4.scale(0.4,0.3,0.4)), [2.2,1.9,1.5]);
     }
   }
 
