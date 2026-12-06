@@ -76,8 +76,8 @@ void main(){
   vec3 n = normalize(vNrm);
   float d = max(dot(n, uSun), 0.0);
   float sky = 0.5 + 0.5 * n.y;
-  vec3 col = vCol * (0.42 + 0.72*d) + vec3(0.10,0.14,0.17) * sky;
-  float f = clamp((vFog - 90.0) / 210.0, 0.0, 1.0);
+  vec3 col = vCol * (0.55 + 0.62*d) + vec3(0.05,0.08,0.10) * sky;
+  float f = clamp((vFog - 165.0) / 330.0, 0.0, 1.0);
   frag = vec4(mix(col, uFogCol, f), 1.0);
 }`;
 
@@ -106,7 +106,7 @@ const loc = {
   uCam: gl.getUniformLocation(prog, 'uCam')
 };
 gl.uniform3f(loc.uSun, -0.42, 0.82, 0.38);
-gl.uniform3f(loc.uFogCol, 0.78, 0.87, 0.87);
+gl.uniform3f(loc.uFogCol, 0.84, 0.86, 0.82);
 // --- sky gradient (drawn full-screen behind everything)
 const SKY_VS = `#version 300 es
 in vec2 aClip; out vec2 vUv;
@@ -114,9 +114,9 @@ void main(){ vUv = aClip*0.5+0.5; gl_Position = vec4(aClip,0.0,1.0); }`;
 const SKY_FS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 frag;
 void main(){
-  vec3 low  = vec3(0.90,0.87,0.78);
-  vec3 mid  = vec3(0.62,0.79,0.84);
-  vec3 high = vec3(0.32,0.55,0.66);
+  vec3 low  = vec3(0.84,0.86,0.82);
+  vec3 mid  = vec3(0.52,0.74,0.82);
+  vec3 high = vec3(0.18,0.42,0.60);
   float t = vUv.y;
   vec3 col = t < 0.5 ? mix(low, mid, t*2.0) : mix(mid, high, (t-0.5)*2.0);
   frag = vec4(col, 1.0);
@@ -253,9 +253,9 @@ function buildTerrain(N = 128) {
       const high = Math.max(0, Math.min(1, (y - 6) / 18));
       const grain = Math.sin(x*0.9 + Math.sin(z*0.7)) * 0.5 + Math.sin(z*1.9 + x*0.3) * 0.5;
       const patch = Math.sin(x*0.13 + 1.7) * Math.sin(z*0.11) * 0.5 + 0.5;
-      const r0 = 0.84 + 0.03*grain - 0.14*wet + 0.02*high - 0.03*patch;
-      const g0 = 0.69 + 0.03*grain - 0.13*wet + 0.03*high - 0.02*patch;
-      const b0 = 0.46 + 0.02*grain - 0.09*wet + 0.06*high + 0.01*patch;
+      const r0 = 0.70 + 0.04*grain - 0.13*wet + 0.03*high - 0.04*patch;
+      const g0 = 0.55 + 0.04*grain - 0.12*wet + 0.04*high - 0.03*patch;
+      const b0 = 0.34 + 0.03*grain - 0.08*wet + 0.07*high + 0.01*patch;
       c.push(r0, g0, b0);
     }
   }
@@ -613,14 +613,14 @@ function draw() {
   const p = playerPos;
   const cp = [
     p[0] - Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * state.cam.dist,
-    p[1] + 1.6 + Math.sin(state.cam.pitch) * state.cam.dist,
+    p[1] + 1.45 + Math.sin(state.cam.pitch) * state.cam.dist,
     p[2] - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * state.cam.dist
   ];
   const groundCam = groundHeight(cp[0], cp[2]) + 0.7;
   if (cp[1] < groundCam) cp[1] = groundCam;
 
   const proj = M4.persp(1.06, canvas.width / canvas.height, 0.1, 500);
-  const view = M4.lookAt(cp, [p[0], p[1] + 1.25, p[2]], [0,1,0]);
+  const view = M4.lookAt(cp, [p[0], p[1] + 2.05, p[2]], [0,1,0]);
   VP = M4.mul(proj, view);
   gl.uniform3f(loc.uCam, cp[0], cp[1], cp[2]);
 
