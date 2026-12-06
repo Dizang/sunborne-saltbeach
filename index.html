@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b1f">
+<title>Sunborne — Salt Beach</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Sunborne game view"></canvas>
+
+<div id="hud">
+  <div class="top">
+    <div class="stat"><span class="k">Coin</span><span id="coin" class="v">0</span></div>
+    <div class="stat wide">
+      <span class="k">Water</span>
+      <div class="bar"><i id="waterbar"></i></div>
+    </div>
+    <div class="stat"><span class="k">Secrets</span><span id="secrets" class="v">0/2</span></div>
+    <button id="logbtn" class="icon" aria-label="Open story log">Log</button>
+  </div>
+  <p id="tip" class="tip">Walk the beach. Look for what the tide left behind.</p>
+</div>
+
+<div id="prompt" hidden><span id="prompt-text">Collect</span></div>
+
+<div id="log" hidden role="dialog" aria-modal="true" aria-label="Story log">
+  <h2>The log</h2>
+  <ul id="log-list"></ul>
+  <button id="logclose">Close</button>
+</div>
+
+<div id="banner" hidden></div>
+
+<div id="touch">
+  <div id="stick" aria-hidden="true"><i id="nub"></i></div>
+  <div id="look" aria-hidden="true"></div>
+  <button id="act" aria-label="Interact">Act</button>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
